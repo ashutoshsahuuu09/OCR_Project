@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incident OCR Extractor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Incident OCR Extraction</h1>
+    <p>Paste raw OCR text from an incident report or upload a PDF/image to extract structured form data.</p>
+
+    <label for="ocrText">OCR Text</label>
+    <textarea id="ocrText" placeholder="Paste OCR text here..."></textarea>
+    <button id="extractButton">Extract From Text</button>
+
+    <div class="divider">or</div>
+
+    <label for="uploadFile">Upload PDF / PNG / JPG / TIFF</label>
+    <input id="uploadFile" type="file" accept=".png,.jpg,.jpeg,.tif,.tiff,.pdf" />
+    <button id="uploadButton">Upload and Extract</button>
+
+    <section id="output" class="hidden">
+      <h2>Extracted Result</h2>
+      <pre id="jsonOutput"></pre>
+      <div id="summary"></div>
+    </section>
+  </main>
+
+  <script>
+    const extractButton = document.getElementById("extractButton");
+    const uploadButton = document.getElementById("uploadButton");
+    const ocrText = document.getElementById("ocrText");
+    const uploadFile = document.getElementById("uploadFile");
+    const output = document.getElementById("output");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const summary = document.getElementById("summary");
+
+    async function displayResult(result, response) {
+      output.classList.remove("hidden");
+      jsonOutput.textContent = JSON.stringify(result, null, 2);
+
+      if (response && !response.ok) {
+        summary.innerHTML = "<strong>Error:</strong> " + (result.error || "Failed to extract incident data.");
+        return;
+      }
+      
+      if (result.error) {
+        summary.innerHTML = "<strong>Error:</strong> " + result.error;
+        return;
+      }
+
+      const details = result.incident_details || {};
+      summary.innerHTML = `
+        <div><strong>Incident ID:</strong> ${details.incident_id || "NULL"}</div>
+        <div><strong>Date:</strong> ${details.date || "NULL"}</div>
+        <div><strong>Type:</strong> ${details.incident_type || "NULL"}</div>
+        <div><strong>Location:</strong> ${details.location || "NULL"}</div>
+        <div><strong>Name:</strong> ${details.persons_involved || "NULL"}</div>
+      `;
+    }
+
+    extractButton.addEventListener("click", async () => {
+      const text = ocrText.value.trim();
+      if (!text) {
+        alert("Please paste OCR text before extracting.");
+        return;
+      }
+
+      output.classList.remove("hidden");
+      jsonOutput.textContent = "Loading... Please wait (this can take up to 2 minutes).";
+      summary.innerHTML = "";
+
+      try {
+        const response = await fetch("/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ocr_text: text }),
+        });
+
+        let result;
+        try {
+          result = await response.json();
+        } catch (e) {
+          result = { error: "Server returned a non-JSON response. Check console/server logs." };
+        }
+        await displayResult(result, response);
+      } catch (e) {
+        await displayResult({ error: "Network error: " + e.message }, { ok: false });
+      }
+    });
+
+    uploadButton.addEventListener("click", async () => {
+      const file = uploadFile.files[0];
+      if (!file) {
+        alert("Please select a file to upload.");
+        return;
+      }
+
+      output.classList.remove("hidden");
+      jsonOutput.textContent = "Loading... Please wait (this can take up to 2 minutes).";
+      summary.innerHTML = "";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const response = await fetch("/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        let result;
+        try {
+          result = await response.json();
+        } catch (e) {
+          result = { error: "Server returned a non-JSON response. Check console/server logs." };
+        }
+        await displayResult(result, response);
+
+        if (response && response.ok && result.ocr_text) {
+          ocrText.value = result.ocr_text;
+        }
+      } catch (e) {
+        await displayResult({ error: "Network error: " + e.message }, { ok: false });
+      }
+    });
+  </script>
+</body>
+</html>

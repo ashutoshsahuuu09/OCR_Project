@@ -1,0 +1,15 @@
+Incident Report ID: IR-2024-091
+Date: 12/06/2024
+Time: 14:35
+Location: Boiler Unit-2, Thermal Plant
+Incident Type: Fire
+
+Description: Minor fire observed near insulation due to oil leakage.
+Operator Ravi Kumar noticed smoke and activated alarm.
+
+Persons Involved: Ravi Kumar
+Equipment Involved: Boiler insulation, oil pipeline
+Severity: Medium
+
+Action Taken: Fire extinguished using CO2 extinguisher.
+Maintenance team informed.

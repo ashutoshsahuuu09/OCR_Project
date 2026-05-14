@@ -1,0 +1,29 @@
+[project]
+name = "incident-ocr-extractor"
+version = "0.1.0"
+description = "Extract structured incident data from raw OCR text with web frontend support."
+authors = [
+  { name = "Incident OCR Team" }
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "Flask>=3.1.0",
+  "Pillow>=10.0.0",
+  "pytesseract>=0.3.10",
+  "pdf2image>=1.16.0",
+]
+
+[project.optional-dependencies]
+testing = [
+  "pytest>=9.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+pythonpath = [
+  "."
+]
